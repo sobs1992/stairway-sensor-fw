@@ -1,0 +1,104 @@
+<!DOCTYPE CrossStudio_Project_File>
+<solution Name="stairway_sensor" target="8" version="2">
+  <configuration
+    Name="Debug"
+    c_preprocessor_definitions="DEBUG"
+    gcc_debugging_level="Level 3"
+    gcc_omit_frame_pointer="Yes"
+    gcc_optimization_level="None" />
+  <configuration
+    Name="Release"
+    c_preprocessor_definitions="NDEBUG"
+    gcc_debugging_level="Level 2"
+    gcc_omit_frame_pointer="Yes"
+    gcc_optimization_level="Level 2 balanced" />
+  <project Name="stairway_sensor">
+    <configuration
+      LIBRARY_IO_TYPE="RTT"
+      Name="Common"
+      Target="STM32F030F4Px"
+      arm_architecture="v6M"
+      arm_compiler_variant="SEGGER"
+      arm_core_type="Cortex-M0"
+      arm_endian="Little"
+      arm_fp_abi="Soft"
+      arm_fpu_type="None"
+      arm_linker_heap_size="1024"
+      arm_linker_process_stack_size="0"
+      arm_linker_stack_size="2048"
+      arm_linker_variant="SEGGER"
+      arm_simulator_memory_simulation_parameter="ROM;0x08000000;0x00004000;RAM;0x20000000;0x00001000"
+      arm_target_device_name="STM32F030F4"
+      arm_target_interface_type="SWD"
+      c_preprocessor_definitions="ARM_MATH_CM0;STM32F030x6;__STM32F030_SUBFAMILY;__STM32F0XX_FAMILY;__NO_FPU_ENABLE"
+      c_user_include_directories="$(ProjectDir)/CMSIS_5/CMSIS/Core/Include;$(ProjectDir)/STM32F0xx/Device/Include"
+      debug_register_definition_file="$(ProjectDir)/STM32F0x0_Registers.xml"
+      debug_stack_pointer_start="__stack_end__"
+      debug_start_from_entry_point_symbol="Yes"
+      debug_target_connection="J-Link"
+      gcc_entry_point="Reset_Handler"
+      link_linker_script_file="$(ProjectDir)/STM32F0xx_Flash.icf"
+      linker_memory_map_file="$(ProjectDir)/STM32F030F4Px_MemoryMap.xml"
+      linker_output_format="hex"
+      macros="DeviceHeaderFile=$(PackagesDir)/STM32F0xx/Device/Include/stm32f0xx.h;DeviceSystemFile=$(PackagesDir)/STM32F0xx/Device/Source/system_stm32f0xx.c;DeviceVectorsFile=$(PackagesDir)/STM32F0xx/Source/stm32f030x6_Vectors.s;DeviceFamily=STM32F0xx;DeviceSubFamily=STM32F030;Target=STM32F030F4Px"
+      project_directory=""
+      project_type="Executable"
+      target_reset_script="Reset();" />
+    <configuration Name="Debug" arm_linker_stack_size="512" />
+    <folder Name="CMSIS Files">
+      <file file_name="STM32F0xx/Device/Include/stm32f0xx.h" />
+      <file file_name="STM32F0xx/Device/Source/system_stm32f0xx.c">
+        <configuration
+          Name="Common"
+          default_code_section=".init"
+          default_const_section=".init_rodata" />
+      </file>
+    </folder>
+    <folder Name="Script Files">
+      <file file_name="STM32F0xx/Scripts/STM32F0xx_Target.js">
+        <configuration Name="Common" file_type="Reset Script" />
+      </file>
+    </folder>
+    <folder Name="Source Files">
+      <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
+      <folder Name="i2c">
+        <file file_name="i2c/i2c.c" />
+        <file file_name="i2c/i2c.h" />
+      </folder>
+      <folder Name="rangefinder">
+        <file file_name="rangefinder/rangefinder.c" />
+        <file file_name="rangefinder/rangefinder.h" />
+      </folder>
+      <folder Name="RS485">
+        <file file_name="RS485/rs485.c" />
+        <file file_name="RS485/rs485.h" />
+      </folder>
+      <folder Name="settings">
+        <file file_name="settings/settings.c" />
+        <file file_name="settings/settings.h" />
+      </folder>
+      <folder Name="supertimer">
+        <file file_name="supertimer/supertimer.c" />
+        <file file_name="supertimer/supertimer.h" />
+      </folder>
+      <folder Name="vl53l1x">
+        <file file_name="vl53l1x/vl53l1_platform.c" />
+        <file file_name="vl53l1x/vl53l1_platform.h" />
+        <file file_name="vl53l1x/vl53l1_types.h" />
+        <file file_name="vl53l1x/VL53L1X_api.c" />
+        <file file_name="vl53l1x/VL53L1X_api.h" />
+        <file file_name="vl53l1x/VL53L1X_calibration.c" />
+        <file file_name="vl53l1x/VL53L1X_calibration.h" />
+      </folder>
+      <file file_name="global.h" />
+      <file file_name="main.c" />
+    </folder>
+    <folder Name="System Files">
+      <file file_name="SEGGER_THUMB_Startup.s" />
+      <file file_name="STM32F0xx/Source/stm32f030x6_Vectors.s">
+        <configuration Name="Common" file_type="Assembly" />
+      </file>
+      <file file_name="STM32F0xx/Source/STM32F0xx_Startup.s" />
+    </folder>
+  </project>
+</solution>

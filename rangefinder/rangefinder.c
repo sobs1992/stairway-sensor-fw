@@ -1,0 +1,89 @@
+#define FILE_ID "RA01"
+
+#include "rangefinder.h"
+#include "../supertimer/supertimer.h"
+#include <unistd.h>
+
+#define TIMEOUT 50
+
+ErrCode rangefinder_init(uint8_t i2c_id, Rangefinder_Handler *h) {
+    ErrCode err = ERR_SUCCESS;
+
+    RETURN_IF_COND(h == NULL, ERR_PARAM_IS_NULL);
+    h->vl53l1x.id = 0x29;
+    if (i2c_id != 0x29){
+        VL53L1X_SetI2CAddress(&h->vl53l1x, i2c_id);
+    }
+
+    RETURN_IF_ERROR(VL53L1_WaitBoot(&h->vl53l1x));
+    VL53L1X_SensorInit(&h->vl53l1x);
+    VL53L1X_SetDistanceMode(&h->vl53l1x, 2); /* 1=short, 2=long */
+    VL53L1X_SetTimingBudgetInMs(&h->vl53l1x, 50);
+    VL53L1X_SetInterMeasurementInMs(&h->vl53l1x, 50);
+
+    return err;
+}
+
+ErrCode rangefinder_deinit(Rangefinder_Handler *h) {
+    ErrCode err = ERR_SUCCESS;
+    RETURN_IF_COND(h == NULL, ERR_PARAM_IS_NULL);
+
+    memset(h, 0, sizeof(*h));
+
+    return err;
+}
+
+ErrCode rangefinder_start(Rangefinder_Handler *h, bool state) {
+    ErrCode err = ERR_SUCCESS;
+    RETURN_IF_COND(h == NULL, ERR_PARAM_IS_NULL);
+
+    if (state) {
+        h->first_measure = true;
+        RETURN_IF_COND(VL53L1X_StartRanging(&h->vl53l1x) != 0, ERR_FAIL);
+    } else {
+        RETURN_IF_COND(VL53L1X_StopRanging(&h->vl53l1x) != 0, ERR_FAIL);
+    }
+
+    return err;
+}
+
+ErrCode rangefinder_measure(Rangefinder_Handler *h, uint32_t *dist, uint32_t *signal, bool *error) {
+    ErrCode err = ERR_SUCCESS;
+    VL53L1X_Result_t results = {0};
+    RETURN_IF_COND(h == NULL, ERR_PARAM_IS_NULL);
+
+    int8_t status = 0;
+    uint16_t timeout = TIMEOUT;
+    uint8_t data_ready = 0;
+    while (data_ready == 0) {
+        RETURN_IF_ERROR(VL53L1X_CheckForDataReady(&h->vl53l1x, &data_ready));
+        timeout--;
+        if (!timeout){
+            return ERR_FAIL;
+        }
+        delay_ms(1);
+    }
+    status += VL53L1X_GetResult(&h->vl53l1x, &results);
+
+    status += VL53L1X_ClearInterrupt(&h->vl53l1x);
+    if (h->first_measure) {
+        /* very first measurement shall be ignored
+         * thus requires twice call
+         */
+        status += VL53L1X_ClearInterrupt(&h->vl53l1x);
+        h->first_measure = 0;
+    }
+    RETURN_IF_COND(status != 0, ERR_FAIL);
+
+    if (error) {
+        *error = (results.Status != 0);
+    }
+    if (dist) {
+        *dist = results.Distance;
+    }
+    if (signal) {
+        *signal = results.SigPerSPAD;
+    }
+
+    return err;
+}
