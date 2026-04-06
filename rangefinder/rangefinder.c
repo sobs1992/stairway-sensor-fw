@@ -4,7 +4,7 @@
 #include "../supertimer/supertimer.h"
 #include <unistd.h>
 
-#define TIMEOUT 50
+#define TIMEOUT 100
 
 ErrCode rangefinder_init(uint8_t i2c_id, Rangefinder_Handler *h) {
     ErrCode err = ERR_SUCCESS;

@@ -118,12 +118,17 @@ int main(void) {
     ErrCode err = ERR_SUCCESS;
 
     RCC->AHBENR |= RCC_AHBENR_GPIOAEN;
+    // USART for Modbus
+    GPIOA->MODER |= GPIO_MODER_MODER2_1 | GPIO_MODER_MODER3_1 | GPIO_MODER_MODER1_1;
+    GPIOA->OSPEEDR = GPIO_OSPEEDER_OSPEEDR1 | GPIO_OSPEEDER_OSPEEDR2 | GPIO_OSPEEDER_OSPEEDR3;
+    GPIOA->AFR[0] |= (1 << 8) | (1 << 12) | (1 << 4);
     // Led
     GPIOA->MODER |= GPIO_MODER_MODER5_0;
     GPIOA->OSPEEDR |= GPIO_OSPEEDER_OSPEEDR5;
     // SHUT
     GPIOA->MODER |= GPIO_MODER_MODER6_0 | GPIO_MODER_MODER7_0;
     GPIOA->OSPEEDR |= GPIO_OSPEEDER_OSPEEDR6 | GPIO_OSPEEDER_OSPEEDR7;
+
     SHUT_O_LOW;
     SHUT_1_LOW;
 
@@ -133,10 +138,7 @@ int main(void) {
     set_pll_48M();
     SuperTimer_Init();
 
-    LED_OFF;
-    delay_ms(1000);
     LED_ON;
-    delay_ms(1000);
 
     IWDG -> KR = 0x0000CCCC;
     IWDG -> KR = 0x00005555;
@@ -161,6 +163,7 @@ int main(void) {
     };
     TO_EXIT_IF_ERROR(modbus_slave_change_id(res.id));
     TO_EXIT_IF_ERROR(modbus_slave_init(res.data, sizeof(res.data), &cb));
+
     LED_OFF;
 
     while(1){
