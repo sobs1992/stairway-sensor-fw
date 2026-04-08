@@ -13,8 +13,8 @@
             }                                   \
             if (i < 100000) i++;                \
             else {                              \
-                i2c->CR1 = 0;                   \
-                i2c->CR1 = I2C_CR1_PE;          \
+                i2c->CR1 &= ~I2C_CR1_PE;        \
+                i2c->CR1 |= I2C_CR1_PE;         \
                 return ERR_FAIL;                \
             }                                   \
         }                                       \
@@ -71,10 +71,10 @@ ErrCode i2c_init(void){
     GPIOA->OSPEEDR |= GPIO_OSPEEDER_OSPEEDR9 | GPIO_OSPEEDER_OSPEEDR10;
     GPIOA->AFR[1] |= 0x440;
 
-    I2C1->CR1 = 0;
+    I2C1->CR1 = I2C_CR1_DNF;
     I2C1->TIMINGR = 0x1042130F; //100kHz
     //I2C1->TIMINGR = 0x00300208;   //400kHz
-    I2C1->CR1 = I2C_CR1_PE;
+    I2C1->CR1 |= I2C_CR1_PE;
 
     return ERR_SUCCESS;
 }
