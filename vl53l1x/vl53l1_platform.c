@@ -18,13 +18,11 @@
 #include "vl53l1_platform.h"
 #include "VL53L1X_api.h"
 
-#define HTONS(x) ( ((x) << 8) | ( ((x) >> 8) & 0xFF) )
+#define HTONS(x) (((x) << 8) | (((x) >> 8) & 0xFF))
 #define NTOHS(x) HTONS(x)
 
-#define HTONL(x) ( ((x) << 24 & 0xFF000000UL) |         \
-                   ((x) <<  8 & 0x00FF0000UL) |         \
-                   ((x) >>  8 & 0x0000FF00UL) |         \
-                   ((x) >> 24 & 0x000000FFUL) )
+#define HTONL(x)                                                                                                       \
+    (((x) << 24 & 0xFF000000UL) | ((x) << 8 & 0x00FF0000UL) | ((x) >> 8 & 0x0000FF00UL) | ((x) >> 24 & 0x000000FFUL))
 #define NTOHL(x) HTONL(x)
 
 #define WAIT_BOOT_TIMEOUT 50
@@ -37,11 +35,10 @@ ErrCode VL53L1_WaitBoot(VL53L1X_Dev *dev) {
     while (sensor_state == 0) {
         VL53L1X_BootState(dev, &sensor_state);
         timeout--;
-        if (!timeout){
+        if (!timeout) {
             return ERR_FAIL;
         }
         VL53L1_WaitMs(dev, 1);
-
     }
     printf("VL53L1X Chip booted\n");
     return err;

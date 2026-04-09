@@ -11,7 +11,7 @@ ErrCode rangefinder_init(uint8_t i2c_id, Rangefinder_Handler *h) {
 
     RETURN_IF_COND(h == NULL, ERR_PARAM_IS_NULL);
     h->vl53l1x.id = 0x29;
-    if (i2c_id != 0x29){
+    if (i2c_id != 0x29) {
         VL53L1X_SetI2CAddress(&h->vl53l1x, i2c_id);
     }
 
@@ -58,7 +58,7 @@ ErrCode rangefinder_measure(Rangefinder_Handler *h, uint32_t *dist, uint32_t *si
     while (data_ready == 0) {
         RETURN_IF_ERROR(VL53L1X_CheckForDataReady(&h->vl53l1x, &data_ready));
         timeout--;
-        if (!timeout){
+        if (!timeout) {
             return ERR_FAIL;
         }
         delay_ms(1);
