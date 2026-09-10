@@ -4,7 +4,9 @@
 #include "../supertimer/supertimer.h"
 #include <unistd.h>
 
-#define TIMEOUT 100
+#define TIMEOUT 200
+
+#define MAX_VALUE 4000
 
 ErrCode rangefinder_init(uint8_t i2c_id, Rangefinder_Handler *h) {
     ErrCode err = ERR_SUCCESS;
@@ -18,8 +20,8 @@ ErrCode rangefinder_init(uint8_t i2c_id, Rangefinder_Handler *h) {
     RETURN_IF_ERROR(VL53L1_WaitBoot(&h->vl53l1x));
     VL53L1X_SensorInit(&h->vl53l1x);
     VL53L1X_SetDistanceMode(&h->vl53l1x, 2); /* 1=short, 2=long */
-    VL53L1X_SetTimingBudgetInMs(&h->vl53l1x, 50);
-    VL53L1X_SetInterMeasurementInMs(&h->vl53l1x, 50);
+    VL53L1X_SetTimingBudgetInMs(&h->vl53l1x, 100);
+    VL53L1X_SetInterMeasurementInMs(&h->vl53l1x, 100);
 
     return err;
 }
@@ -75,14 +77,26 @@ ErrCode rangefinder_measure(Rangefinder_Handler *h, uint32_t *dist, uint32_t *si
     }
     RETURN_IF_COND(status != 0, ERR_FAIL);
 
-    if (error) {
-        *error = (results.Status != 0);
-    }
-    if (dist) {
-        *dist = results.Distance;
-    }
-    if (signal) {
-        *signal = results.SigPerSPAD;
+    if (results.Status != 0) {
+        if (error) {
+            *error = true;
+        }
+        if (dist) {
+            *dist = MAX_VALUE;
+        }
+        if (signal) {
+            *signal = 0;
+        }
+    } else {
+        if (error) {
+            *error = false;
+        }
+        if (dist) {
+            *dist = results.Distance;
+        }
+        if (signal) {
+            *signal = ((uint32_t)results.SigPerSPAD * results.NumSPADs) >> 15;
+        }
     }
 
     return err;
