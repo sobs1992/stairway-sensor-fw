@@ -92,7 +92,7 @@ void USART1_IRQHandler(void) {
         }
 
         ModbusError modbus_error = MODBUSERROR_NO_ERROR;
-        TO_EXIT_IF_COND(in_length < 3, ERR_FAIL);
+        TO_EXIT_IF_COND((in_length < 8) || (in_length > REQUEST_MAX_SIZE), ERR_FAIL);
         uint16_t crc = crc_chk(copy_in_buf, in_length - 2);
         TO_EXIT_IF_COND(crc != (copy_in_buf[in_length - 2] | (copy_in_buf[in_length - 1] << 8)), ERR_FAIL);
         TO_EXIT_IF_COND((copy_in_buf[0] != modbus_addr) && (copy_in_buf[0] != 0xFF), ERR_FAIL);
@@ -102,16 +102,21 @@ void USART1_IRQHandler(void) {
         transive[0] = copy_in_buf[0];
         transive[1] = copy_in_buf[1];
         uint16_t start = ((copy_in_buf[2] << 8) | copy_in_buf[3]) * 2;
+        uint16_t quantity = (copy_in_buf[4] << 8) | copy_in_buf[5];
         uint16_t length = 0;
         switch (copy_in_buf[1]) {
             case 3:
             case 4: {
-                length = copy_in_buf[5] * 2;
-                transive[2] = length;
-                if (start + length > data_buf_size) {
+                if (in_length != 8) {
+                    modbus_error = MODBUSERROR_ILLEGAL_DATA_VALUE;
+                    break;
+                }
+                length = quantity * 2;
+                if ((quantity == 0) || ((uint32_t)start + length > data_buf_size)) {
                     modbus_error = MODBUSERROR_ILLEGAL_DATA_ADDRESS;
                     break;
                 }
+                transive[2] = length;
                 memcpy(&transive[3], &data_buf[start], length);
                 Swap_Bytes(&transive[3], length);
                 crc = crc_chk(transive, length + 3);
@@ -119,22 +124,30 @@ void USART1_IRQHandler(void) {
                 transive[length + 4] = crc >> 8;
             } break;
             case 6: {
-                data_buf[start] = copy_in_buf[5];
-                data_buf[start + 1] = copy_in_buf[4];
-                if (start + length > data_buf_size) {
+                if (in_length != 8) {
+                    modbus_error = MODBUSERROR_ILLEGAL_DATA_VALUE;
+                    break;
+                }
+                if ((uint32_t)start + 2 > data_buf_size) {
                     modbus_error = MODBUSERROR_ILLEGAL_DATA_ADDRESS;
                     break;
                 }
+                data_buf[start] = copy_in_buf[5];
+                data_buf[start + 1] = copy_in_buf[4];
+                memcpy(transive, copy_in_buf, 8); // echo of the request
                 length = 3;
-                memcpy(transive, copy_in_buf, 8);
                 if (cbs.rx_cb) {
                     err = cbs.rx_cb(start, 2);
                 }
             } break;
             case 16: {
-                length = copy_in_buf[5] * 2;
-                if (start + length > data_buf_size) {
+                length = quantity * 2;
+                if ((quantity == 0) || ((uint32_t)start + length > data_buf_size)) {
                     modbus_error = MODBUSERROR_ILLEGAL_DATA_ADDRESS;
+                    break;
+                }
+                if ((copy_in_buf[6] != length) || (in_length != 9 + length)) {
+                    modbus_error = MODBUSERROR_ILLEGAL_DATA_VALUE;
                     break;
                 }
                 Swap_Bytes(&copy_in_buf[7], length);
@@ -146,6 +159,7 @@ void USART1_IRQHandler(void) {
                 if (cbs.rx_cb) {
                     err = cbs.rx_cb(start, length);
                 }
+                length = 3;
             } break;
             default: {
                 modbus_error = MODBUSERROR_ILLEGAL_FUNCTION;
@@ -201,7 +215,7 @@ ErrCode modbus_slave_init(uint8_t *array, uint16_t size, ModbusSlaveCb *cb) {
     USART1->CR2 = 0;
     USART1->CR3 = USART_CR3_DEM | USART_CR3_OVRDIS;
     USART1->CR1 = USART_CR1_IDLEIE | USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_DEAT | USART_CR1_DEDT;
-    USART1->CR3 = USART_CR3_DMAR | USART_CR3_DMAT;
+    USART1->CR3 |= USART_CR3_DMAR | USART_CR3_DMAT;
 
     NVIC_EnableIRQ(DMA1_Ch2_3_DMA2_Ch1_2_IRQn);
     NVIC_EnableIRQ(USART1_IRQn);

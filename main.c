@@ -49,6 +49,7 @@ union {
 } settings;
 
 static Rangefinder_Handler r[SENSOR_N] = {0};
+static volatile bool id_changed = false;
 
 static void set_pll_48M(void) {
     RCC->CFGR |= RCC_CFGR_PLLMUL12;
@@ -91,12 +92,12 @@ static ErrCode modbus_cb(uint16_t addr, uint16_t len) {
     ErrCode err = ERR_SUCCESS;
     switch (addr) {
         case (offsetof(union modbus_variables, id)): {
-            if (res.id == 0xFF) {
+            if ((res.id == 0) || (res.id > 0xFF)) {
                 res.id = 1;
             }
             modbus_slave_change_id(res.id);
             settings.modbus_id = res.id;
-            settings_write(settings.data, sizeof(settings.data));
+            id_changed = true;
         } break;
         default: {
         } break;
@@ -150,10 +151,10 @@ int main(void) {
     IWDG->KR = 0x0000AAAA;
 
     TO_EXIT_IF_ERROR(i2c_init());
-    TO_EXIT_IF_ERROR(settings_read(settings.data, sizeof(settings.data)));
+    TO_EXIT_IF_ERROR(settings_read(settings.data, ARRAY_SIZE(settings.data)));
 
     res.id = settings.modbus_id;
-    if (res.id == 0xFF) {
+    if ((res.id == 0) || (res.id == 0xFF)) {
         res.id = 1;
     }
     res.error.sen_0_communication_error = true;
@@ -170,13 +171,19 @@ int main(void) {
 
     while (1) {
         IWDG->KR = 0x0000AAAA;
+        if (id_changed) {
+            id_changed = false;
+            settings_write(settings.data, ARRAY_SIZE(settings.data));
+        }
         if ((res.error.sen_0_communication_error) && (res.error.sen_1_communication_error)) {
             SHUT_O_LOW;
             SHUT_1_LOW;
             err = sensors_init(SENSOR_N);
             if (err == ERR_SUCCESS) {
+                __disable_irq();
                 res.error.sen_0_communication_error = false;
                 res.error.sen_1_communication_error = false;
+                __enable_irq();
             }
         }
         for (uint32_t i = 0; i < SENSOR_N; i++) {
@@ -193,6 +200,7 @@ int main(void) {
             if (err == ERR_SUCCESS) {
                 err = rangefinder_measure(&r[i], &dist, &signal, &error);
             }
+            __disable_irq();
             res.dist[i] = dist;
             res.signal[i] = signal;
             if (i == 0) {
@@ -202,6 +210,7 @@ int main(void) {
                 res.error.sen_1_error = error;
                 res.error.sen_1_communication_error = (err != ERR_SUCCESS);
             }
+            __enable_irq();
         }
     }
 

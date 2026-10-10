@@ -15,8 +15,8 @@ typedef struct {
 } _timer;
 
 static _timer timers[MAX_TIMERS];
-static uint32_t delay_counter;
-static uint64_t system_time = 0;
+static volatile uint32_t delay_counter; // decremented in SysTick_Handler
+static volatile uint64_t system_time = 0;
 
 uint8_t SuperTimer_Create(uint8_t mode, uint32_t period, void (*pFunc)(void)) {
     uint8_t i;
@@ -129,7 +129,11 @@ void SysTick_Handler(void) {
 }
 
 uint64_t get_time_ms(void) {
-    return system_time;
+    // 64-bit read is not atomic on Cortex-M0
+    __disable_irq();
+    uint64_t t = system_time;
+    __enable_irq();
+    return t;
 }
 
 void delay_ms(uint16_t delay) {
