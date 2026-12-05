@@ -37,6 +37,33 @@ board and 2 for the top one.
 | 1, 2     | distance from rangefinder #0, #1, mm        |
 | 3, 4     | signal level from rangefinder #0, #1        |
 | 5        | error flags: bit 0/1 = no communication with #0/#1, bit 2/3 = measurement error on #0/#1 |
+| 6, 7     | ROI size of #0, #1: width << 8 \| height, 4..16 (writable, saved) |
+| 8, 9     | ROI centre of #0, #1: x << 8 \| y, 0..15 (writable, saved) |
+| 10       | mode: 0 = normal, 1 / 2 = scan #0 / #1 (writable) |
+| 11       | scan: columns << 12 \| rows << 8 \| frame counter |
+| 12..27   | scan distances, mm, row by row (`columns` x `rows` used) |
+
+### Region of interest
+
+Each rangefinder ranges in a window (ROI) of its 16x16 SPAD array. The window
+is set by its size and centre in SPAD coordinates (x to the right, y downwards,
+as in the ST SPAD map; for even sizes the centre is `x0 + w / 2`,
+`y0 + (h - 1) / 2`). The default is the whole array: 16x16 centred at (8, 7).
+A smaller window narrows the field of view and shortens the range.
+
+The board corrects written values to a valid window (sides 4..16, the window
+inside the array), so read the registers back to see what is used. The ROI is
+kept in flash and applied again after every rangefinder reinitialisation.
+
+### Scan
+
+Writing 1 or 2 to register 10 makes the board slide a window of the working ROI
+size over the array of that rangefinder, 4 SPADs apart (up to 4 x 4 positions),
+one position per measurement (100 ms), and put the distances into registers
+12..27. The frame counter in register 11 increments after each full pass.
+While scanning, the pair does not detect: registers 1..4 report 4000 mm and no
+signal. The board returns to normal work if register 10 is not written for 30 s,
+so the master has to repeat the write to keep scanning.
 
 ## Building and flashing
 
